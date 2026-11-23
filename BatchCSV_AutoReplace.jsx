@@ -1,7 +1,21 @@
 #target photoshop
 
 // ---------------------------------------------------
-// PSD Batch autorun Replace
+// VERSION & GITHUB CONFIG
+// ---------------------------------------------------
+var CURRENT_VERSION = "0.9.0";
+var GITHUB_URL = "https://github.com/leondraceus/Photoshop-Auto-Replace-Texts-Image-Layers";
+
+function openWebURL(url) {
+    if (Folder.fs === "Windows") {
+        app.system('cmd /c "start ' + url + '"');
+    } else {
+        app.system('open "' + url + '"');
+    }
+}
+
+// ---------------------------------------------------
+// My PSD Batch autorun Replace
 // ---------------------------------------------------
 function main() {
     if (app.documents.length === 0) {
@@ -42,17 +56,7 @@ function main() {
 
     // Parse CSV Headers
     var delimiter = config.delimiter;
-    csvRaw = csvRaw.replace(/^\uFEFF/, "");
     var headers = parseCSVLine(lines[0], delimiter);
-
-    for (var h = 0; h < headers.length; h++) {
-        headers[h] = trim(headers[h]);
-    }
-
-    if (headers.length === 0 || headers[0] === "") {
-        alert("The CSV header row is missing or invalid.");
-        return;
-    }
 
     // Store initial history state for clean resets on each iteration
     var initialState = doc.activeHistoryState;
@@ -107,15 +111,6 @@ function main() {
         if (trim(lines[i]) === "") continue;
 
         var rowData = parseCSVLine(lines[i], delimiter);
-
-        if (rowData.length !== headers.length) {
-            alert(
-                "CSV row " + (i + 1) + " has " + rowData.length +
-                " fields, but the header has " + headers.length +
-                ". Check the delimiter and quoted values."
-            );
-            return;
-        }
 
         // Reset document to template original state
         doc.activeHistoryState = initialState;
@@ -451,9 +446,7 @@ function createDialog(docName) {
 
 function replaceAndScaleSmartObject(layer, filePath, placementMode) {
     var imgFile = new File(filePath);
-    if (!imgFile.exists) {
-    throw new Error("Image file not found: " + filePath);
-    }
+    if (!imgFile.exists) return;
 
     var origBounds = layer.bounds;
     var origW = Number(origBounds[2] - origBounds[0]);
@@ -542,14 +535,8 @@ function parseCSVLine(line, delimiter) {
 
     for (var i = 0; i < line.length; i++) {
         var c = line.charAt(i);
-
         if (c === '"') {
-            if (inQuotes && line.charAt(i + 1) === '"') {
-                current += '"';
-                i++;
-            } else {
-                inQuotes = !inQuotes;
-            }
+            inQuotes = !inQuotes;
         } else if (c === delimiter && !inQuotes) {
             values.push(current);
             current = "";
@@ -557,11 +544,6 @@ function parseCSVLine(line, delimiter) {
             current += c;
         }
     }
-
-    if (inQuotes) {
-        throw new Error("Unclosed quoted field in CSV row.");
-    }
-
     values.push(current);
     return values;
 }
